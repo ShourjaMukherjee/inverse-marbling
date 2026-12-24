@@ -72,11 +72,12 @@ def main():
     ap.add_argument("--max-new-tokens", type=int, default=1024)
     ap.add_argument("--four-bit", action="store_true", help="load in 4-bit (needs bitsandbytes)")
     ap.add_argument("--direct", action="store_true", help="ask for the JSON list only, with no working")
+    ap.add_argument("--labels", action="store_true", help="write the picture with row labels and spaces")
     ap.add_argument("--stub", choices=["oracle", "blobs"])
     ap.add_argument("--out")
     args = ap.parse_args()
 
-    name = args.out or (args.stub or args.model.split("/")[-1]) + ("-direct" if args.direct else "") + "-dev"
+    name = args.out or (args.stub or args.model.split("/")[-1]) + ("-direct" if args.direct else "") + ("-labels" if args.labels else "") + "-dev"
     suffix = "\n\n" + DIRECT if args.direct else ""
     path = ROOT / "runs" / f"{name}.jsonl"
     path.parent.mkdir(exist_ok=True)
@@ -101,7 +102,7 @@ def main():
             if args.stub:
                 outs = [(json.dumps(t["solution"] if args.stub == "oracle" else blobs(t)), 0) for t in chunk]
             else:
-                outs = generate(tok, model, [prompt(t) + suffix for t in chunk], args.max_new_tokens)
+                outs = generate(tok, model, [prompt(t, args.labels) + suffix for t in chunk], args.max_new_tokens)
             for t, (text, n_tokens) in zip(chunk, outs):
                 got = score(t, text)
                 rec = {

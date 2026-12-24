@@ -15,12 +15,17 @@ End your answer with one JSON list, for example:
 [{{"drop": [5, 6], "r": 3, "ink": "A"}}, {{"comb": "v", "at": 8, "shift": 2}}]"""
 
 
-def prompt(task):
+def prompt(task, labels=False):
+    """labels=True writes each row as "y=3: . . B B . ." (one token per pixel), for models that read plain rows badly."""
+    rows = task["target"]
+    if labels:
+        rows = [f"y={y}: " + " ".join(row) for y, row in enumerate(rows)]
+        rows = [f"Each row lists its pixels from x=0 to x={task['n'] - 1}, with spaces between them."] + rows
     return RULES.format(
         n=task["n"],
         sizes=", ".join(map(str, task["sizes"])),
         inks=", ".join(task["inks"]),
         shifts=", ".join(map(str, task["shifts"])),
-        grid="\n".join(task["target"]),
+        grid="\n".join(rows),
         max_ops=task["max_ops"],
     )

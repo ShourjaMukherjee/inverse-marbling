@@ -56,6 +56,7 @@ def main():
     ap.add_argument("--max-new-tokens", type=int, default=96)
     ap.add_argument("--eval-every", type=int, default=20)
     ap.add_argument("--eval-limit", type=int, default=20, help="dev tasks per level")
+    ap.add_argument("--labels", action="store_true", help="write the picture with row labels and spaces")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--out", default="grpo")
     args = ap.parse_args()
@@ -114,7 +115,7 @@ def main():
         got = []
         for i in range(0, len(tasks), 10):
             chunk = tasks[i : i + 10]
-            got += [score(t, text) | {"level": t["level"], "text": text} for t, text in zip(chunk, generate([prompt(t) for t in chunk], 0)[4])]
+            got += [score(t, text) | {"level": t["level"], "text": text} for t, text in zip(chunk, generate([prompt(t, args.labels) for t in chunk], 0)[4])]
         row = {"eval": tag}
         for level in sorted(per):
             g = [x for x in got if x["level"] == level]
@@ -130,7 +131,7 @@ def main():
     for step in range(1, args.steps + 1):
         t0 = time.time()
         tasks = [new_task(rng, args.levels, held) for _ in range(args.tasks)]
-        ids, attn, keep, start, texts = generate([prompt(t) for t in tasks], args.group)
+        ids, attn, keep, start, texts = generate([prompt(t, args.labels) for t in tasks], args.group)
         scored = [train_reward(tasks[i // args.group], text) for i, text in enumerate(texts)]
         r = torch.tensor([s[0] for s in scored], device=model.device).view(args.tasks, args.group)
         adv = ((r - r.mean(1, keepdim=True)) / (r.std(1, keepdim=True) + 1e-4)).view(-1)
@@ -162,6 +163,7 @@ def main():
             "exact": sum(s[1]["exact"] for s in scored),
             "valid": sum(s[1]["valid"] for s in scored),
             "of": len(scored),
+            "distinct": round(sum(len(set(texts[i : i + args.group])) for i in range(0, len(texts), args.group)) / args.tasks, 1),
             "seconds": round(time.time() - t0),
         }
         print(json.dumps(row), flush=True)
@@ -171,7 +173,7 @@ def main():
             evals.append(evaluate(f"step {step}"))
             model.save_pretrained(out_dir / "adapter")
 
-    print(f"\nmodel: {args.model}, 4-bit, LoRA rank {args.rank}, lr {args.lr}, {args.tasks} tasks x {args.group} answers per step, levels {args.levels}\n")
+    print(f"\nmodel: {args.model}, 4-bit, LoRA rank {args.rank}, lr {args.lr}, {args.tasks} tasks x {args.group} answers per step, levels {args.levels}, labels: {args.labels}\n")
     print("| eval | " + " | ".join(f"L{lv} exact | L{lv} mean IoU" for lv in sorted(args.levels)) + " |")
     print("|---|" + "---|---|" * len(args.levels))
     for e in evals:
