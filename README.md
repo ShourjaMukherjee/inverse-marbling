@@ -37,18 +37,24 @@ The rescale matters. The cheap answer has a mean `iou` of 0.51 to 0.67 at levels
 
 ## Results
 
-Claude Opus, 18 tasks from `data/dev.jsonl`, 2026-12-24. The model ran as a Claude Code subagent with thinking on and no tools, 6 tasks per call. The exact model version was not recorded. Answers: [results/opus-probe/](results/opus-probe/).
+18 tasks from `data/dev.jsonl`, 2026-12-24. Each model ran as a Claude Code subagent with thinking on, 6 tasks per call. The models had **no code tool**: they did all the arithmetic by reasoning. The exact model versions were not recorded. Answers: [results/opus-probe/](results/opus-probe/), [results/sonnet-probe/](results/sonnet-probe/).
 
-| Level | Operations | Tasks | Exact | Mean reward |
-|---|---|---|---|---|
-| 1 | 1 | 2 | 2 | 1.00 |
-| 2 | 3 | 4 | 4 | 1.00 |
-| 3 | 5 | 4 | 4 | 1.00 |
-| 4 | 7 | 4 | 2 | 0.82 |
-| 5 | 9 | 4 | 0 | 0.38 |
-| all | | 18 | 12 | 0.82 |
+| Level | Operations | Tasks | Opus exact | Opus reward | Sonnet exact | Sonnet reward |
+|---|---|---|---|---|---|---|
+| 1 | 1 | 2 | 2 | 1.00 | 2 | 1.00 |
+| 2 | 3 | 4 | 4 | 1.00 | 3 | 0.95 |
+| 3 | 5 | 4 | 4 | 1.00 | 1 | 0.62 |
+| 4 | 7 | 4 | 2 | 0.82 | 0 | 0.25 |
+| 5 | 9 | 4 | 0 | 0.38 | 0 | 0.07 |
+| all | | 18 | 12 | 0.82 | 6 | 0.53 |
 
-Limits of this result: the sample is small, there is one run per task, and no small model has been evaluated yet. No model has seen `data/test.jsonl`.
+Limits of this result:
+
+- The sample is small, with one run per task.
+- A model with a code tool can write the simulator and a search. That case was not tested.
+- No small open model has been evaluated yet. No model has seen `data/test.jsonl`.
+
+The wrong Opus answers are not near misses: a greedy search with up to 4 single edits repairs none of them. See [results/repair.md](results/repair.md).
 
 ## Run
 
@@ -57,6 +63,7 @@ No dependencies. Python 3.10 or later.
 ```bash
 python3 scripts/baselines.py data/dev.jsonl
 python3 scripts/score_answers.py data/dev.jsonl results/opus-probe/*.json
+python3 scripts/repair.py data/dev.jsonl results/opus-probe/*.json
 python3 scripts/draw.py --seed 9 --level 4 --out out
 uv run --with pytest pytest -q
 ```
