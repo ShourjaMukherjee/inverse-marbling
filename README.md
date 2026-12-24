@@ -1,40 +1,36 @@
 # Inverse marbling
 
-An RL task. The model sees a marbled picture and writes the ink drops and comb pulls that make it.
+A puzzle for AI models. Ink is dropped on water and pulled with a comb. The computer sees only the finished picture, and must say which steps made it.
 
-Checking an answer is cheap. Finding one is hard. One number, the count of operations, sets how hard.
+![The puzzle](docs/0-puzzle.svg)
 
-![The two operations and the loop](docs/how-it-works.svg)
+## How the puzzle is made
+
+![An ink drop pushes the old ink away](docs/1-drop.svg)
+
+![A comb pulls the ink](docs/2-comb.svg)
+
+![Step by step, a picture grows](docs/3-steps.svg)
+
+## How the computer answers, and how we check
+
+![How we check the answer](docs/4-check.svg)
 
 ## Why it is hard
 
-Each operation bends all the ink that is already there. To solve the task, the model must undo the operations from last to first.
+![Why it gets hard](docs/5-hard.svg)
 
-![One task, step by step](docs/why-hard.svg)
+![Almost right is not right](docs/6-almost.svg)
 
-## Strong models fail as the operations grow
+## What happened when AI models tried it
 
-![Exact answers by level for two models](docs/results.svg)
+![Five levels](docs/7-levels.svg)
 
-With a Python tool, Opus solved 3 of 6 tasks at levels 4 and 5 in a partial test. The task is hard for reasoning, not for a program.
+![Puzzles solved by level, for two AI models](docs/results.svg)
 
-## The reward does not pay for a guess
+![A small AI model learns the puzzle by practice](docs/rl.svg)
 
-![The cheap answer gets reward 0](docs/reward.svg)
-
-## A small model learns from the reward alone
-
-![Dev score by training step](docs/rl.svg)
-
-## The verifier
-
-It replays the answer and compares pictures, so each recipe that makes the same picture is correct.
-
-- 350 of 350 stored answers are exact.
-- A second simulator, written from the task text alone, agrees on 100 of 100.
-- Four independent attacks found two faults. Both are corrected and have tests. 79 tests pass.
-
-## Use
+## For engineers
 
 No dependencies. Python 3.10 or later.
 
@@ -46,12 +42,6 @@ text = prompt(task)
 result = score(task, model_output)  # reward, exact, iou, valid, error
 ```
 
-```bash
-uv run --with pytest pytest -q
-python3 scripts/score_answers.py data/dev.jsonl results/opus-probe/*.json
-python3 scripts/train_grpo.py --levels 1 --steps 200 --tasks 6 --group 12 --lr 3e-5 --labels
-```
-
-Settings, limits and all commands: [docs/details.md](docs/details.md).
+Settings, limits, the review of the checker, the training run, and all commands: [docs/details.md](docs/details.md).
 
 The drop and comb formulas follow Aubrey Jaffer, [Mathematical Marbling](https://people.csail.mit.edu/jaffer/Marbling/). The code is new.

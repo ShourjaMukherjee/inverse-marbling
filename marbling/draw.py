@@ -10,6 +10,8 @@ PALETTE = {"A": "#27466b", "B": "#b5503a", "C": "#d69f3c", "D": "#4d7d6b", "E": 
 PAGE = "#fbf8f1"
 TEXT = "#2e2a24"
 WRONG = "#161310"
+GREY = "#777777"
+RED, GREEN = "#8b1a1a", "#2e7d32"  # wrong, right
 
 
 def _svg(w, h, body):
@@ -80,6 +82,60 @@ def picture_svg(rows, cell=12):
 
 def smooth_svg(n, ops, scale=8):
     return _svg(n * scale, n * scale, _tray(_fine(n, ops, scale), n * scale))
+
+
+def arrow(x1, x2, y, width=3):
+    """A horizontal arrow to the right."""
+    head = 3 * width + 3
+    return (
+        f'<path d="M{x1} {y}H{x2 - head + 1}" stroke="{GREY}" stroke-width="{width}"/>'
+        f'<path d="M{x2} {y}l-{head} -{head * 0.6:g}v{head * 1.2:g}z" fill="{GREY}"/>'
+    )
+
+
+def check(x, y, size):
+    """A green check mark in the square at (x, y)."""
+    k = size / 10
+    return (
+        f'<path d="M{x + k:g} {y + 5.5 * k:g}l{3 * k:g} {3 * k:g}l{5 * k:g} {-7 * k:g}" fill="none" '
+        f'stroke="{GREEN}" stroke-width="{1.6 * k:g}" stroke-linecap="round" stroke-linejoin="round"/>'
+    )
+
+
+def cross(x, y, size):
+    """A red cross in the square at (x, y)."""
+    k = size / 10
+    return (
+        f'<path d="M{x + 2 * k:g} {y + 2 * k:g}l{6 * k:g} {6 * k:g}m0 {-6 * k:g}l{-6 * k:g} {6 * k:g}" '
+        f'stroke="{RED}" stroke-width="{1.6 * k:g}" stroke-linecap="round"/>'
+    )
+
+
+def pull(n, op, size):
+    """A comb pull as one solid arrow along its line, for a tray of `size` pixels."""
+    a = (op["at"] + 0.5) * size / n
+    start, tip = (0.06, 0.94) if op["shift"] > 0 else (0.94, 0.06)
+    start, tip = start * size, tip * size
+    head = max(9, size / 18) * (1 if op["shift"] > 0 else -1)
+    half = abs(head) * 0.6
+    points = [(a, start), (a, tip - head)], [(a, tip), (a - half, tip - head), (a + half, tip - head)]
+    if op["comb"] == "h":
+        points = [[(y, x) for x, y in part] for part in points]
+    line, tri = ("M" + "L".join(f"{x:.1f} {y:.1f}" for x, y in part) for part in points)
+    width = max(2, size / 70)
+    return (
+        f'<path d="{line}{tri}z" fill="none" stroke="#fffaf0" stroke-width="{2.5 * width:.1f}" stroke-linejoin="round"/>'
+        f'<path d="{line}" stroke="{WRONG}" stroke-width="{width:.1f}"/><path d="{tri}z" fill="{WRONG}"/>'
+    )
+
+
+def outline(cells, step):
+    """A dark red frame inside each of the squares (x, y) in `cells`."""
+    return "".join(
+        f'<rect x="{x * step + 1.5:g}" y="{y * step + 1.5:g}" width="{step - 3:g}" height="{step - 3:g}" '
+        f'fill="none" stroke="{RED}" stroke-width="2"/>'
+        for x, y in sorted(cells)
+    )
 
 
 def _label(op):

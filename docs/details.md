@@ -4,7 +4,7 @@ Settings, limits and commands for each result in the [README](../README.md).
 
 A single-turn RL task. The model sees a marbled picture and must write the ink drops and comb pulls that make it.
 
-![A task, a wrong attempt and the wrong pixels](example.svg)
+![A task, a wrong attempt and the wrong pixels](4-check.svg)
 
 ## Task
 
@@ -23,7 +23,7 @@ The prompt gives the exact formulas and the picture as text. The answer is a JSO
 | 4 | 24 x 24 | 4 | 3 |
 | 5 | 24 x 24 | 5 | 4 |
 
-![One task per level](levels.svg)
+![One task per level](7-levels.svg)
 
 Each task comes from a known answer, so a solution always exists. The generator rejects a task if an operation has almost no effect or if a pixel is too near an ink edge.
 
