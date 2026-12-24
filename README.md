@@ -37,24 +37,27 @@ The rescale matters. The cheap answer has a mean `iou` of 0.51 to 0.67 at levels
 
 ## Results
 
-18 tasks from `data/dev.jsonl`, 2026-12-24. Each model ran as a Claude Code subagent with thinking on, 6 tasks per call. The models had **no code tool**: they did all the arithmetic by reasoning. The exact model versions were not recorded. Answers: [results/opus-probe/](results/opus-probe/), [results/sonnet-probe/](results/sonnet-probe/).
+60 tasks from `data/dev.jsonl` (12 per level), 2026-12-24. Each model ran as a Claude Code subagent with thinking on, about 6 tasks per call, one run per task. The models had **no code tool**: they did all the arithmetic by reasoning. The exact model versions were not recorded. Answers: [results/opus-probe/](results/opus-probe/), [results/sonnet-probe/](results/sonnet-probe/).
 
 | Level | Operations | Tasks | Opus exact | Opus reward | Sonnet exact | Sonnet reward |
 |---|---|---|---|---|---|---|
-| 1 | 1 | 2 | 2 | 1.00 | 2 | 1.00 |
-| 2 | 3 | 4 | 4 | 1.00 | 3 | 0.95 |
-| 3 | 5 | 4 | 4 | 1.00 | 1 | 0.62 |
-| 4 | 7 | 4 | 2 | 0.82 | 0 | 0.25 |
-| 5 | 9 | 4 | 0 | 0.38 | 0 | 0.07 |
-| all | | 18 | 12 | 0.82 | 6 | 0.53 |
+| 1 | 1 | 12 | 12 | 1.00 | 12 | 1.00 |
+| 2 | 3 | 12 | 12 | 1.00 | 11 | 0.98 |
+| 3 | 5 | 12 | 11 | 1.00 | 1 | 0.37 |
+| 4 | 7 | 12 | 2 | 0.64 | 0 | 0.17 |
+| 5 | 9 | 12 | 0 | 0.48 | 0 | 0.09 |
+| all | | 60 | 37 | 0.82 | 24 | 0.52 |
 
 Limits of this result:
 
-- The sample is small, with one run per task.
-- A model with a code tool can write the simulator and a search. That case was not tested.
-- No small open model has been evaluated yet. No model has seen `data/test.jsonl`.
+- One run per task. Effort differs much between runs: Sonnet worked 20 to 90 seconds per file in the later probes and called its answers at levels 3 to 5 rough estimates.
+- **A code tool changes the result.** In a partial test, Opus with Python solved 3 of 6 tasks at levels 4 and 5, among them one that it failed by reasoning. This is not a rate.
+- No model has seen `data/test.jsonl`.
 
-The wrong Opus answers are not near misses: a greedy search with up to 4 single edits repairs none of them. See [results/repair.md](results/repair.md).
+Two more checks:
+
+- A picture with row labels (`prompt(task, labels=True)`) does not help these models: on 8 tasks at levels 4 and 5, Opus got 0 exact (2 with the plain picture) and Sonnet 0 (0). Answers: [results/labelled-probe/](results/labelled-probe/). The difficulty is the calculation, not the reading.
+- The wrong Opus answers are not near misses: a greedy search with up to 4 single edits repairs none of the 6 in the first 18 tasks. See [results/repair.md](results/repair.md).
 
 ## Run
 

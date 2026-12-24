@@ -1,0 +1,8 @@
+{
+"L3-4": [{"drop": [16, 15], "r": 2, "ink": "D"}, {"drop": [6, 15], "r": 3, "ink": "C"}, {"drop": [11, 15], "r": 4, "ink": "A"}, {"comb": "v", "at": 6, "shift": -2}, {"comb": "v", "at": 13, "shift": 4}],
+"L3-5": [{"drop": [6, 11], "r": 2, "ink": "D"}, {"drop": [6, 10], "r": 2, "ink": "B"}, {"comb": "h", "at": 11, "shift": 4}, {"drop": [14, 13], "r": 3, "ink": "E"}, {"comb": "v", "at": 14, "shift": -2}],
+"L3-6": [{"drop": [10, 11], "r": 3, "ink": "B"}, {"comb": "h", "at": 12, "shift": -4}, {"drop": [10, 13], "r": 3, "ink": "D"}, {"comb": "v", "at": 9, "shift": 4}, {"drop": [14, 13], "r": 3, "ink": "C"}],
+"L3-7": [{"drop": [15, 15], "r": 3, "ink": "E"}, {"comb": "h", "at": 16, "shift": -4}, {"drop": [16, 3], "r": 2, "ink": "C"}, {"drop": [11, 7], "r": 4, "ink": "B"}, {"comb": "v", "at": 7, "shift": 2}],
+"L3-8": [{"drop": [7, 11], "r": 3, "ink": "A"}, {"drop": [7, 13], "r": 2, "ink": "D"}, {"comb": "h", "at": 12, "shift": 4}, {"drop": [15, 10], "r": 4, "ink": "C"}, {"comb": "v", "at": 14, "shift": 2}],
+"L3-9": [{"drop": [11, 12], "r": 4, "ink": "B"}, {"drop": [5, 12], "r": 3, "ink": "C"}, {"drop": [14, 8], "r": 3, "ink": "D"}, {"comb": "h", "at": 9, "shift": -4}, {"comb": "h", "at": 15, "shift": -2}]
+}
