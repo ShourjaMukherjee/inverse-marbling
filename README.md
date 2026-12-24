@@ -52,12 +52,45 @@ Limits of this result:
 
 - One run per task. Effort differs much between runs: Sonnet worked 20 to 90 seconds per file in the later probes and called its answers at levels 3 to 5 rough estimates.
 - **A code tool changes the result.** In a partial test, Opus with Python solved 3 of 6 tasks at levels 4 and 5, among them one that it failed by reasoning. This is not a rate.
-- No model has seen `data/test.jsonl`.
+- No model has been evaluated on `data/test.jsonl`.
 
 Two more checks:
 
 - A picture with row labels (`prompt(task, labels=True)`) does not help these models: on 8 tasks at levels 4 and 5, Opus got 0 exact (2 with the plain picture) and Sonnet 0 (0). Answers: [results/labelled-probe/](results/labelled-probe/). The difficulty is the calculation, not the reading.
 - The wrong Opus answers are not near misses: a greedy search with up to 4 single edits repairs none of the 6 in the first 18 tasks. See [results/repair.md](results/repair.md).
+
+## A small RL run
+
+One run on a free Colab T4, 2026-12-24, 3.2 hours, stopped by the quota at step 134 of 200. Log: [results/rl-level1/log.jsonl](results/rl-level1/log.jsonl).
+
+- Model: `Qwen/Qwen3-4B-Instruct-2507`, 4-bit, LoRA rank 16, learning rate 3e-5.
+- Level 1 only (one drop). Each step: 6 new tasks, 12 sampled answers per task, reward = mean ink IoU, one policy-gradient update with the group mean as baseline (GRPO-style, no clipping, no KL term).
+- The picture had row labels (`--labels`) and the model had to reply with the list only. With the plain picture the same model learned only a fixed guess.
+- Eval: 20 level 1 dev tasks, greedy.
+
+| Step | Dev mean ink IoU | Dev exact of 20 |
+|---|---|---|
+| 0 | 0.38 | 0 |
+| 20 | 0.51 | 1 |
+| 40 | 0.62 | 1 |
+| 60 | 0.65 | 1 |
+| 80 | 0.67 | 3 |
+| 100 | 0.70 | 5 |
+| 120 | 0.71 | 5 |
+| best fixed answer | 0.41 | 0 |
+
+The best fixed answer is the best single drop for all 20 tasks, found by a full search. The model is far above it, so it uses the picture.
+
+Limits of this result:
+
+- **It does not show generalisation to new shapes.** Level 1 has only 108 shapes. In this run the training filter compared pictures with their ink letter, so the dev shapes were in training with other inks. The filter now compares shapes; a run with it has not been made.
+- One run, one seed, 20 eval tasks, level 1 only.
+- The sampled answers became almost equal (about 1.3 different answers per group of 12 at the end), which slows learning. `--temperature` is there for the next run.
+
+```bash
+pip install -U "transformers>=4.51" accelerate peft bitsandbytes
+python3 scripts/train_grpo.py --levels 1 --steps 200 --tasks 6 --group 12 --lr 3e-5 --labels
+```
 
 ## Run
 
