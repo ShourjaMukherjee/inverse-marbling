@@ -115,3 +115,22 @@ def test_prompt_states_the_coordinate_rules(task):
     text = prompt(task)
     assert "centre of pixel (x, y) is the point (x, y)" in text
     assert "R = r + 0.5" in text and "no walls" in text
+
+
+def test_reward_is_zero_for_the_blob_answer():
+    from marbling.score import blobs
+
+    for level in (2, 3, 4, 5):
+        for seed in range(5):
+            task = make(seed, level)
+            got = score(task, json.dumps(blobs(task)))
+            assert got["reward"] == 0.0 and not got["exact"] and got["iou"] > 0
+
+
+def test_reward_is_between_0_and_1_without_combs():
+    for level in (2, 3, 4, 5):
+        for seed in range(5):
+            task = make(seed, level)
+            drops = [op for op in task["solution"] if "drop" in op]
+            got = score(task, json.dumps(drops))
+            assert 0.0 <= got["reward"] < 1.0 and not got["exact"]

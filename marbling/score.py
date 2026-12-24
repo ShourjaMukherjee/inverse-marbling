@@ -1,9 +1,9 @@
 """Verifier: parse the answer, replay it, compare the picture with the target."""
 
 import json
+import math
 import re
 
-from .gen import same
 from .sim import BLANK, render
 
 TAIL = 20_000  # a valid answer is short; scanning long junk text is quadratic
@@ -69,13 +69,38 @@ def ink_iou(got, target):
     return total / len(inks)
 
 
+def blobs(task):
+    """The cheap answer: one drop per ink, at the mean ink pixel, with the size from the ink area."""
+    cells = {}
+    for y, row in enumerate(task["target"]):
+        for x, ink in enumerate(row):
+            if ink != BLANK:
+                cells.setdefault(ink, []).append((x, y))
+    ops = []
+    for ink, pts in sorted(cells.items()):
+        r = math.sqrt(len(pts) / math.pi) - 0.5
+        centre = [round(sum(p[i] for p in pts) / len(pts)) for i in (0, 1)]
+        ops.append({"drop": centre, "r": min(task["sizes"], key=lambda size: abs(size - r)), "ink": ink})
+    return ops
+
+
+def baseline(task):
+    """Ink IoU of the cheap answer. The reward counts only what is above it."""
+    return ink_iou(render(task["n"], blobs(task)), task["target"])
+
+
 def score(task, text):
-    """reward: mean ink IoU in [0, 1]. exact: every pixel is right."""
+    """reward in [0, 1]: 1 for the exact picture, 0 for an answer no better than round blobs.
+
+    exact: every pixel is right. iou: mean ink IoU before the rescale.
+    """
     try:
         ops = parse(text, task)
     except ValueError as e:
-        return {"reward": 0.0, "exact": False, "pixels": 0.0, "valid": False, "error": str(e)}
+        return {"reward": 0.0, "exact": False, "iou": 0.0, "valid": False, "error": str(e)}
     got = render(task["n"], ops)
     exact = got == task["target"]
-    reward = 1.0 if exact else ink_iou(got, task["target"])
-    return {"reward": reward, "exact": exact, "pixels": same(got, task["target"]), "valid": True, "error": None}
+    iou = ink_iou(got, task["target"])
+    base = baseline(task)
+    reward = float(exact) if exact or base >= 1 else max(0.0, (iou - base) / (1 - base))
+    return {"reward": reward, "exact": exact, "iou": iou, "valid": True, "error": None}

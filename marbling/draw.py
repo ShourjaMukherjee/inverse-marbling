@@ -142,6 +142,6 @@ def compare_svg(task, answer_ops, cell=11, gap=24):
     for i, (name, panel) in enumerate(panels):
         body += f'<g transform="translate({i * (size + gap) + 1},22)">{text(size / 2, -8, name, 13)}{panel}</g>'
     w = 3 * size + 2 * gap + 2
-    caption = f'reward {result["reward"]:.2f} (mean ink IoU), exact: {"yes" if result["exact"] else "no"}, pixels right: {result["pixels"]:.0%}'
+    caption = f'reward {result["reward"]:.2f}, mean ink IoU {result["iou"]:.2f}, exact: {"yes" if result["exact"] else "no"}'
     body += text(w / 2, size + 45, caption, 13)
     return _svg(w, size + 54, body)
