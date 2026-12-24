@@ -51,6 +51,7 @@ def main():
     ap.add_argument("--tasks", type=int, default=4, help="tasks per step")
     ap.add_argument("--group", type=int, default=6, help="sampled answers per task")
     ap.add_argument("--chunk", type=int, default=4, help="sequences per backward pass")
+    ap.add_argument("--gen-batch", type=int, default=24, help="sequences per generate call")
     ap.add_argument("--lr", type=float, default=5e-5)
     ap.add_argument("--rank", type=int, default=16)
     ap.add_argument("--max-new-tokens", type=int, default=96)
@@ -96,10 +97,17 @@ def main():
         batch = tok(texts, return_tensors="pt", padding=True).to(model.device)
         how = dict(do_sample=True, temperature=1.0, top_p=1.0, top_k=0, num_return_sequences=n) if n else dict(do_sample=False)
         model.eval()
-        with torch.no_grad(), torch.autocast("cuda", dtype=torch.float16):
-            ids = model.generate(**batch, max_new_tokens=args.max_new_tokens, pad_token_id=tok.pad_token_id, **how)
         start = batch["input_ids"].shape[1]
-        new = ids[:, start:]
+        per = max(1, args.gen_batch // max(n, 1))  # prompts per generate call, to bound the memory
+        parts = []
+        with torch.no_grad(), torch.autocast("cuda", dtype=torch.float16):
+            for i in range(0, len(prompts), per):
+                part = {k: v[i : i + per] for k, v in batch.items()}
+                parts.append(model.generate(**part, max_new_tokens=args.max_new_tokens, pad_token_id=tok.pad_token_id, **how)[:, start:])
+        width = max(p.shape[1] for p in parts)
+        new = torch.cat([torch.nn.functional.pad(p, (0, width - p.shape[1]), value=tok.pad_token_id) for p in parts])
+        ids = torch.cat([batch["input_ids"].repeat_interleave(max(n, 1), 0), new], 1)
+        torch.cuda.empty_cache()
         is_eos = torch.isin(new, eos)
         keep = (is_eos.cumsum(1) - is_eos.long()) == 0  # up to and with the first end token
         attn = torch.cat([batch["attention_mask"].repeat_interleave(max(n, 1), 0), keep.long()], 1)
