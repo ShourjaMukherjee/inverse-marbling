@@ -50,7 +50,7 @@ def make(seed, level):
     """One task. The same (seed, level) always gives the same task."""
     cfg = LEVELS[level]
     rng = random.Random(f"{seed}-{level}")
-    while True:
+    for _ in range(10_000):  # a hard limit: a bad level config must fail, not hang
         got = _attempt(rng, **cfg)
         if got:
             ops, picture = got
@@ -65,3 +65,4 @@ def make(seed, level):
                 "target": picture,
                 "solution": ops,
             }
+    raise RuntimeError(f"no task found for seed {seed}, level {level}")
