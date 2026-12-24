@@ -162,7 +162,8 @@ def main():
                 with torch.autocast("cuda", dtype=torch.float16):
                     hidden = lm.model(input_ids=ids[sl], attention_mask=attn[sl]).last_hidden_state
                     logits = lm.lm_head(hidden[:, start - 1 : -1])
-                logp = torch.log_softmax(logits.float() / args.temperature, -1)  # the same distribution that was sampled.gather(-1, ids[sl, start:].unsqueeze(-1)).squeeze(-1)
+                # the same distribution that was sampled
+                logp = torch.log_softmax(logits.float() / args.temperature, -1).gather(-1, ids[sl, start:].unsqueeze(-1)).squeeze(-1)
                 loss = -(adv[sl].unsqueeze(1) * logp * keep[sl]).sum() / n_tokens
                 scaler.scale(loss).backward()
             scaler.unscale_(opt)
