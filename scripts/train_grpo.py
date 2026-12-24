@@ -59,6 +59,7 @@ def main():
     ap.add_argument("--chunk", type=int, default=4, help="sequences per backward pass")
     ap.add_argument("--gen-batch", type=int, default=24, help="sequences per generate call")
     ap.add_argument("--lr", type=float, default=5e-5)
+    ap.add_argument("--temperature", type=float, default=1.0, help="above 1 gives more different answers per group")
     ap.add_argument("--rank", type=int, default=16)
     ap.add_argument("--max-new-tokens", type=int, default=96)
     ap.add_argument("--eval-every", type=int, default=20)
@@ -101,7 +102,7 @@ def main():
         """n = 0: one greedy answer per prompt. n > 0: n sampled answers per prompt, from the plain distribution."""
         texts = [tok.apply_chat_template([{"role": "user", "content": p + "\n\n" + DIRECT}], tokenize=False, add_generation_prompt=True) for p in prompts]
         batch = tok(texts, return_tensors="pt", padding=True).to(model.device)
-        how = dict(do_sample=True, temperature=1.0, top_p=1.0, top_k=0, num_return_sequences=n) if n else dict(do_sample=False)
+        how = dict(do_sample=True, temperature=args.temperature, top_p=1.0, top_k=0, num_return_sequences=n) if n else dict(do_sample=False)
         model.eval()
         start = batch["input_ids"].shape[1]
         per = max(1, args.gen_batch // max(n, 1))  # prompts per generate call, to bound the memory
@@ -161,7 +162,7 @@ def main():
                 with torch.autocast("cuda", dtype=torch.float16):
                     hidden = lm.model(input_ids=ids[sl], attention_mask=attn[sl]).last_hidden_state
                     logits = lm.lm_head(hidden[:, start - 1 : -1])
-                logp = torch.log_softmax(logits.float(), -1).gather(-1, ids[sl, start:].unsqueeze(-1)).squeeze(-1)
+                logp = torch.log_softmax(logits.float() / args.temperature, -1)  # the same distribution that was sampled.gather(-1, ids[sl, start:].unsqueeze(-1)).squeeze(-1)
                 loss = -(adv[sl].unsqueeze(1) * logp * keep[sl]).sum() / n_tokens
                 scaler.scale(loss).backward()
             scaler.unscale_(opt)
@@ -187,7 +188,7 @@ def main():
             evals.append(evaluate(f"step {step}"))
             model.save_pretrained(out_dir / "adapter")
 
-    print(f"\nmodel: {args.model}, 4-bit, LoRA rank {args.rank}, lr {args.lr}, {args.tasks} tasks x {args.group} answers per step, levels {args.levels}, labels: {args.labels}\n")
+    print(f"\nmodel: {args.model}, 4-bit, LoRA rank {args.rank}, lr {args.lr}, {args.tasks} tasks x {args.group} answers per step, levels {args.levels}, labels: {args.labels}, temperature {args.temperature}\n")
     print("| eval | " + " | ".join(f"L{lv} exact | L{lv} mean IoU" for lv in sorted(args.levels)) + " |")
     print("|---|" + "---|---|" * len(args.levels))
     for e in evals:
