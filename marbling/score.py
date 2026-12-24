@@ -14,7 +14,7 @@ def _is_int(v):
 
 
 def parse(text, task):
-    """Return the ops from the last JSON list of objects in the text. Raise ValueError if not valid."""
+    """Return the ops from the JSON list at the end of the text. Raise ValueError if not valid."""
     n = task["n"]
     ops = _last_op_list(text)
     if len(ops) > task["max_ops"]:
@@ -40,19 +40,29 @@ def parse(text, task):
     return ops
 
 
+def _no_duplicates(pairs):
+    keys = [k for k, _ in pairs]
+    if len(keys) != len(set(keys)):
+        raise ValueError("duplicate key")
+    return dict(pairs)
+
+
 def _last_op_list(text):
+    """The answer must END with the list (a closing code fence after it is allowed). Earlier lists do not count."""
     if not isinstance(text, str):
         raise ValueError("answer is not text")
-    decoder = json.JSONDecoder()
-    text = text[-TAIL:]
+    text = text[-TAIL:].rstrip()
+    if text.endswith("```"):
+        text = text[:-3].rstrip()
+    decoder = json.JSONDecoder(object_pairs_hook=_no_duplicates)
     for m in reversed(list(re.finditer(r"\[\s*\{", text))):
         try:
-            data, _ = decoder.raw_decode(text, m.start())
+            data, end = decoder.raw_decode(text, m.start())
         except (ValueError, RecursionError):
             continue
-        if isinstance(data, list) and data and all(isinstance(d, dict) for d in data):
+        if end == len(text) and isinstance(data, list) and data and all(isinstance(d, dict) for d in data):
             return data
-    raise ValueError("no JSON list of ops found")
+    raise ValueError("no JSON list of ops at the end of the answer")
 
 
 def ink_iou(got, target):
@@ -62,7 +72,7 @@ def ink_iou(got, target):
     if not inks:
         return 1.0
     total = 0.0
-    for ink in inks:
+    for ink in sorted(inks):
         both = sum(p == ink and q == ink for p, q in zip(a, b))
         either = sum(p == ink or q == ink for p, q in zip(a, b))
         total += both / either

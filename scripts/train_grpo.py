@@ -5,7 +5,7 @@
 Each step: take some new tasks, sample a group of answers for each task, score them with the verifier,
 and push up the answers that are better than their group mean. One update per step, no clipping, no KL term.
 The model is loaded in 4-bit. The same 4-bit model is evaluated (greedy) on the dev split before, during and after.
-Training tasks never have a target that is in data/dev.jsonl or data/test.jsonl.
+Training tasks never have a picture that is in data/dev.jsonl or data/test.jsonl, also not in other inks.
 """
 
 import argparse
@@ -22,14 +22,20 @@ from hf_eval import DIRECT  # noqa: E402
 from marbling import make, prompt, score  # noqa: E402
 
 
+def canon(target):
+    """The picture with its inks renamed by first appearance, so the same shapes in other inks are equal."""
+    names = {}
+    return tuple("".join(c if c == "." else names.setdefault(c, chr(97 + len(names))) for c in row) for row in target)
+
+
 def held_out():
-    return {tuple(json.loads(line)["target"]) for name in ("dev", "test") for line in open(ROOT / "data" / f"{name}.jsonl")}
+    return {canon(json.loads(line)["target"]) for name in ("dev", "test") for line in open(ROOT / "data" / f"{name}.jsonl")}
 
 
 def new_task(rng, levels, held):
     for _ in range(1000):
         task = make(rng.randrange(10**6, 10**9), rng.choice(levels))
-        if tuple(task["target"]) not in held:
+        if canon(task["target"]) not in held:
             return task
     raise RuntimeError("no new task found")
 
