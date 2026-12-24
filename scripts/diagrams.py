@@ -1,4 +1,4 @@
-"""Draw the four explanatory diagrams into docs/."""
+"""Draw the explanatory diagrams into docs/."""
 
 import json
 import sys
@@ -127,9 +127,9 @@ def why_hard():
 
 
 def results():
-    data = [(1, 1, 2, 2, 2), (2, 3, 4, 4, 3), (3, 5, 4, 4, 1), (4, 7, 4, 2, 0), (5, 9, 4, 0, 0)]
+    data = [(1, 1, 12, 12, 12), (2, 3, 12, 12, 11), (3, 5, 12, 11, 1), (4, 7, 12, 2, 0), (5, 9, 12, 0, 0)]
     base, height = 390, 280
-    body = text(450, 32, "Exact answers by level", 20, extra=BOLD)
+    body = text(450, 32, "More operations, fewer exact answers", 20, extra=BOLD)
     body += rect(360, 50, 16, 16, BLUE) + text(384, 63, "Opus", 14, "start")
     body += rect(470, 50, 16, 16, ORANGE) + text(494, 63, "Sonnet", 14, "start")
     for pct in (0, 25, 50, 75, 100):
@@ -144,7 +144,7 @@ def results():
         body += text(mid, 414, f"Level {level}", 15, extra=BOLD)
         body += text(mid, 434, f'{ops} operation{"s" if ops > 1 else ""}', 13)
         body += text(mid, 453, f"{total} tasks", 13)
-    body += text(450, 490, "Small sample. One run per task. Models had no code tool.", 14)
+    body += text(450, 490, "60 tasks per model. One run per task. No code tool: the models reason only.", 14)
     return page(510, body)
 
 
@@ -190,9 +190,42 @@ def reward():
     return page(690, body)
 
 
+def rl():
+    """The level 1 RL run: dev score by training step, from results/rl-level1/log.jsonl."""
+    rows = [json.loads(line) for line in open(DOCS.parent / "results" / "rl-level1" / "log.jsonl")]
+    evals = [(int(r["eval"].split()[1]), r["L1"]["iou"], r["L1"]["exact"], r["L1"]["tasks"]) for r in rows if "eval" in r]
+    fixed = 0.405  # the best single answer for all 20 dev tasks, by a full search
+    x0, x1, y0, y1 = 90, 840, 390, 90
+
+    def px(step):
+        return x0 + (x1 - x0) * step / evals[-1][0]
+
+    def py(v):
+        return y0 - (y0 - y1) * v
+
+    body = text(450, 32, "A small model learns from the reward alone", 20, extra=BOLD)
+    body += text(450, 56, "Qwen3 4B with LoRA, level 1 (one drop), 20 dev tasks, no example answers", 14)
+    for v in (0, 0.25, 0.5, 0.75, 1):
+        body += f'<path d="M{x0} {py(v)}H{x1}" stroke="#dddddd"/>' + text(x0 - 10, py(v) + 5, f"{v:.2f}", 13, "end")
+    body += f'<path d="M{x0} {py(fixed)}H{x1}" stroke="{GREY}" stroke-width="2" stroke-dasharray="7 5"/>'
+    body += text(x1, py(fixed) + 20, "best possible fixed answer: 0.41, 0 exact", 13, "end")
+    line = " ".join(f"{px(s):.1f},{py(v):.1f}" for s, v, _, _ in evals)
+    body += f'<polyline points="{line}" fill="none" stroke="{BLUE}" stroke-width="3"/>'
+    for s, v, k, n in evals:
+        body += f'<circle cx="{px(s):.1f}" cy="{py(v):.1f}" r="5" fill="{BLUE}"/>'
+        body += text(px(s), py(v) - 14, f"{v:.2f}", 13)
+        body += rect(px(s) - 24, y0 + 44, 48, 24, ORANGE if k else "#eeeeee") + text(px(s), y0 + 61, f"{k} of {n}", 13)
+        body += text(px(s), y0 + 22, str(s), 13)
+    body += text(x0 - 60, y1 - 18, "Overlap with the target (mean ink IoU)", 13, "start")
+    body += text(x0 - 12, y0 + 22, "step", 13, "end") + text(x0 - 34, y0 + 61, "exact", 13, "end")
+    body += text(450, y0 + 100, "One run on a free Colab T4. The dev shapes were in training with other inks,", 14)
+    body += text(450, y0 + 120, "so this shows learning, not yet generalisation to new shapes.", 14)
+    return page(530, body)
+
+
 def main():
     DOCS.mkdir(exist_ok=True)
-    for name, make in (("how-it-works", how_it_works), ("why-hard", why_hard), ("results", results), ("reward", reward)):
+    for name, make in (("how-it-works", how_it_works), ("why-hard", why_hard), ("results", results), ("reward", reward), ("rl", rl)):
         path = DOCS / f"{name}.svg"
         path.write_text(make() + "\n")
         print(path, f"{path.stat().st_size / 1024:.0f} KB")
