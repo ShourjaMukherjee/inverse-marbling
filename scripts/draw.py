@@ -1,9 +1,11 @@
 """Draw the README pictures, or one generated task."""
 
 import argparse
+import sys
 from pathlib import Path
 
-from marbling import draw, gen
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from marbling import draw, gen  # noqa: E402
 
 DOCS = Path(__file__).resolve().parent.parent / "docs"
 EXAMPLE_SEED = 9

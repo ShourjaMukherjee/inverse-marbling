@@ -1,9 +1,11 @@
 """Write the frozen splits. Seeds are counted up until each level has enough different targets."""
 
 import json
+import sys
 from pathlib import Path
 
-from marbling import LEVELS, make
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from marbling import LEVELS, make  # noqa: E402
 
 SIZES = {"dev": 20, "test": 50}
 
