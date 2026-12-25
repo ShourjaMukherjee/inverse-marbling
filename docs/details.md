@@ -41,7 +41,7 @@ A reward below about 0.5 does not show partial solving. In an independent review
 
 ## Results
 
-60 tasks from `data/dev.jsonl` (12 per level), 2026-12-24. Each model ran as a Claude Code subagent with thinking on, about 6 tasks per call, one run per task. The models had **no code tool**: they did all the arithmetic by reasoning. The exact model versions were not recorded. Answers: [results/opus-probe/](../results/opus-probe/), [results/sonnet-probe/](../results/sonnet-probe/).
+60 tasks from `data/dev.jsonl` (12 per level), 2026-12-24. Each model ran as a Claude Code subagent with thinking on, about 6 tasks per call, one run per task. The models had **no code tool**: they did all the arithmetic by reasoning. The models were Claude Opus 5.6 and Claude Sonnet 5.6 (`claude-opus-5-6` and `claude-sonnet-5-6` in the run transcripts). Answers: [results/opus-probe/](../results/opus-probe/), [results/sonnet-probe/](../results/sonnet-probe/).
 
 | Level | Operations | Tasks | Opus exact | Opus reward | Sonnet exact | Sonnet reward |
 |---|---|---|---|---|---|---|
