@@ -254,7 +254,7 @@ def rl():
     """The level 1 practice run by training step, from results/rl-level1/log.jsonl."""
     rows = [json.loads(line) for line in open(DOCS.parent / "results" / "rl-level1" / "log.jsonl")]
     evals = [(int(r["eval"].split()[1]), r["L1"]["iou"], r["L1"]["exact"], r["L1"]["tasks"]) for r in rows if "eval" in r]
-    fixed = 0.405  # the best single answer for all 20 dev tasks, by a full search
+    fixed = 0.405  # one fixed centre and size for all 20 dev tasks, with the ink letter copied from each picture
     x0, x1, y0, y1 = 90, 840, 390, 90
 
     def px(step):
@@ -268,7 +268,7 @@ def rl():
     for v in (0, 0.25, 0.5, 0.75, 1):
         body += f'<path d="M{x0} {py(v)}H{x1}" stroke="#dddddd"/>' + text(x0 - 10, py(v) + 5, f"{v:.2f}", 14, "end")
     body += f'<path d="M{x0} {py(fixed)}H{x1}" stroke="{GREY}" stroke-width="2" stroke-dasharray="7 5"/>'
-    body += text(x1, py(fixed) + 20, f"the best it can do with one fixed guess: {fixed:.2f}", 14, "end")
+    body += text(x1, py(fixed) + 20, f"one fixed drop, with the ink colour copied from the picture: {fixed:.2f}", 14, "end")
     line = " ".join(f"{px(s):.1f},{py(v):.1f}" for s, v, _, _ in evals)
     body += f'<polyline points="{line}" fill="none" stroke="{BLUE}" stroke-width="3"/>'
     for s, v, k, n in evals:

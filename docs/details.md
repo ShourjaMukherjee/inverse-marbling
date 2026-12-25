@@ -37,6 +37,8 @@ The verifier replays the answer and compares the pictures. It does not compare t
 
 The rescale matters. The cheap answer has a mean `iou` of 0.51 to 0.67 at levels 2 to 5 and a reward of 0. See [results/baselines.md](../results/baselines.md).
 
+A reward below about 0.5 does not show partial solving. In an independent review, a hill-climb search from the cheap answer got a mean reward of 0.51 to 0.55 at levels 2 to 5 with 0 exact (6 dev tasks per level). Use `exact` to compare models.
+
 ## Results
 
 60 tasks from `data/dev.jsonl` (12 per level), 2026-12-24. Each model ran as a Claude Code subagent with thinking on, about 6 tasks per call, one run per task. The models had **no code tool**: they did all the arithmetic by reasoning. The exact model versions were not recorded. Answers: [results/opus-probe/](../results/opus-probe/), [results/sonnet-probe/](../results/sonnet-probe/).
@@ -53,7 +55,7 @@ The rescale matters. The cheap answer has a mean `iou` of 0.51 to 0.67 at levels
 Limits of this result:
 
 - One run per task. Effort differs much between runs: Sonnet worked 20 to 90 seconds per file in the later probes and called its answers at levels 3 to 5 rough estimates.
-- **A code tool changes the result.** In a partial test, Opus with Python solved 3 of 6 tasks at levels 4 and 5, among them one that it failed by reasoning. This is not a rate.
+- **A code tool changes the result.** The task measures this search done by reasoning. In an independent review, a search program of about 100 lines solved all dev tasks at levels 1 to 3, 13 of 20 at level 4 and 7 of 20 at level 5 (limit 120 s per task). In a partial test, Opus with Python solved 3 of 6 tasks at levels 4 and 5, among them one that it failed by reasoning. This is not a rate.
 - No model has been evaluated on `data/test.jsonl`.
 
 Two more checks:
@@ -77,11 +79,12 @@ One run on a free Colab T4, 2026-12-24, 3.2 hours, stopped by the quota at step 
 | 40 | 0.62 | 1 |
 | 60 | 0.65 | 1 |
 | 80 | 0.67 | 3 |
-| 100 | 0.70 | 5 |
+| 100 | 0.69 | 5 |
 | 120 | 0.71 | 5 |
-| best fixed answer | 0.41 | 0 |
+| fixed drop, ink copied from the picture | 0.41 | 0 |
+| best fully fixed answer | 0.13 | 1 |
 
-The best fixed answer is the best single drop for all 20 tasks, found by a full search. The model is far above it, so it uses the picture.
+The fixed drop has one centre and one size for all 20 tasks and takes the ink letter from each picture. The best fully fixed answer also has a fixed ink (full search). The model is far above both, so it uses the picture. The untrained model at step 0 is below the fixed drop.
 
 Limits of this result:
 
